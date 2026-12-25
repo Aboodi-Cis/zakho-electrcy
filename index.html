@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f766e">
+<title>zakho electrcy</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; padding: 14px; background: #f1f5f9; color: #0f172a; }
+  .card { max-width: 520px; margin: 0 auto; background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  h2 { margin: 8px 0 12px; font-size: 19px; color: #0f766e; }
+  label { display: block; font-size: 13px; margin: 8px 0 4px; color: #334155; }
+  input, select, button { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 15px; }
+  button { border: none; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .btn-main { background: #0f766e; color: #fff; }
+  .btn-update { background: #0369a1; color: #fff; }
+  .item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-top: 10px; background: #f8fafc; }
+  .row-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-wa { background: #16a34a; color: #fff; padding: 8px; font-size: 14px; }
+  .btn-paid { background: #dc2626; color: #fff; padding: 8px; font-size: 14px; }
+  .total { margin-top: 14px; padding: 12px; border-radius: 10px; background: #ccfbf1; color: #115e59; font-weight: 700; text-align: center; }
+</style>
+</head>
+<body>
+<div class="card">
+  <select id="lang">
+    <option value="ar">العربية</option>
+    <option value="kmr">کوردی (بادینی)</option>
+    <option value="ckb">کوردی (سۆرانی)</option>
+    <option value="en">English</option>
+  </select>
+  <h2 id="title"></h2>
+
+  <label id="lblName"></label>
+  <input id="name" type="text">
+
+  <label id="lblBreaker"></label>
+  <input id="breaker" type="text">
+
+  <label id="lblAmps"></label>
+  <input id="amps" type="number" step="any" inputmode="decimal">
+
+  <label id="lblPrice"></label>
+  <input id="price" type="text" value="12000" inputmode="numeric">
+
+  <label id="lblDebt"></label>
+  <input id="debt" type="text" value="0" inputmode="numeric">
+
+  <button class="btn-main" id="btnAdd"></button>
+  <button class="btn-update" id="btnUpdate"></button>
+
+  <label id="lblSearch"></label>
+  <input id="search" type="search">
+
+  <div id="list"></div>
+  <div class="total" id="total"></div>
+</div>
+
+<script>
+const T = {
+  ar: { dir:"rtl", title:"حاسبة المولدات الأهلية - زاخو", name:"اسم المشترك", breaker:"رقم الجوزة", amps:"عدد الأمبيرات", price:"سعر الأمبير (دينار)", debt:"الدين السابق (دينار)", add:"إضافة وحساب", upd:"تحديث سعر الأمبير للكل", search:"بحث بالاسم أو رقم الجوزة", wa:"واتساب", paid:"تم الدفع / حذف", tot:"الإجمالي الكلي", cur:"دينار", b:"جوزة", a:"أمبير", d:"المطلوب", err:"أدخل الاسم والأمبيرات وسعر الأمبير بشكل صحيح." },
+  kmr: { dir:"rtl", title:"هژمارکەرێ موەلیدێن ئەهلی - زاخۆ", name:"ناڤێ بەشداربوویی", breaker:"ژمارا جۆزێ", amps:"ژمارا ئەمپێران", price:"بهایێ ئەمپێری (دینار)", debt:"قەرێ بەرێ (دینار)", add:"زێدەکرن و هژمارتن", upd:"نویکرنا بهایێ ئەمپێری بۆ هەمیان", search:"لێگەڕیان ب ناڤ یان جۆزێ", wa:"واتسئاپ", paid:"هاتە دان / ژێبرن", tot:"سەرجەمێ گشتی", cur:"دینار", b:"جۆزە", a:"ئەمپێر", d:"داخوازی", err:"ناڤ و ئەمپێر و بهایێ دروست بنڤیسە." },
+  ckb: { dir:"rtl", title:"ژمێریاری موەلیدەی ئەهلی - زاخۆ", name:"ناوی بەشداربوو", breaker:"ژمارەی جۆزە", amps:"ژمارەی ئەمپێر", price:"نرخی ئەمپێر (دینار)", debt:"قەرزی پێشوو (دینار)", add:"زیادکردن و هەژمارکردن", upd:"نوێکردنەوەی نرخی ئەمپێر بۆ هەمووان", search:"گەڕان بە ناو یان جۆزە", wa:"واتسئاپ", paid:"دراوە / سڕینەوە", tot:"کۆی گشتی", cur:"دینار", b:"جۆزە", a:"ئەمپێر", d:"داواکراو", err:"ناو و ئەمپێر و نرخی دروست بنووسە." },
+  en: { dir:"ltr", title:"Generator Billing - Zakho", name:"Subscriber Name", breaker:"Breaker No.", amps:"Amps", price:"Amp Price (IQD)", debt:"Previous Debt (IQD)", add:"Add & Calculate", upd:"Update Amp Price for All", search:"Search by name or breaker", wa:"WhatsApp", paid:"Paid / Delete", tot:"Grand Total", cur:"IQD", b:"Breaker", a:"Amps", d:"Due", err:"Enter valid name, amps, and price." }
+};
+
+let records = JSON.parse(localStorage.getItem("zakho_gen_v1") || "[]");
+let lang = localStorage.getItem("zakho_gen_lang") || "ar";
+const $ = id => document.getElementById(id);
+const cleanMoney = v => Number(String(v || "0").replace(/[.,\s]/g, "")) || 0;
+const save = () => localStorage.setItem("zakho_gen_v1", JSON.stringify(records));
+
+function applyLang() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = t.dir;
+  $("lang").value = lang;
+  $("title").textContent = t.title;
+  $("lblName").textContent = t.name;
+  $("lblBreaker").textContent = t.breaker;
+  $("lblAmps").textContent = t.amps;
+  $("lblPrice").textContent = t.price;
+  $("lblDebt").textContent = t.debt;
+  $("btnAdd").textContent = t.add;
+  $("btnUpdate").textContent = t.upd;
+  $("lblSearch").textContent = t.search;
+  render();
+}
+
+function render() {
+  const t = T[lang];
+  const q = $("search").value.trim().toLowerCase();
+  const box = $("list");
+  box.innerHTML = "";
+  let sum = 0;
+
+  records.forEach((r, idx) => {
+    sum += r.bill;
+    const text = `${t.b} ${r.breaker} | ${r.name} | ${r.amps} ${t.a} | ${t.d}: ${r.bill.toLocaleString()} ${t.cur}`;
+    if (q && !r.name.toLowerCase().includes(q) && !r.breaker.toLowerCase().includes(q)) return;
+
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<div>${text}</div>`;
+
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+
+    const wa = document.createElement("button");
+    wa.className = "btn-wa";
+    wa.textContent = t.wa;
+    wa.onclick = () => window.open("https://wa.me" + encodeURIComponent(t.title + "\n" + text), "_blank");
+
+    const paid = document.createElement("button");
+    paid.className = "btn-paid";
+    paid.textContent = t.paid;
+    paid.onclick = () => { records.splice(idx, 1); save(); render(); };
+
+    actions.append(wa, paid);
+    div.appendChild(actions);
+    box.appendChild(div);
+  });
+
+  $("total").textContent = `${t.tot}: ${sum.toLocaleString()} ${t.cur}`;
+}
+
+$("lang").onchange = e => { lang = e.target.value; localStorage.setItem("zakho_gen_lang", lang); applyLang(); };
+$("search").oninput = render;
+
+$("btnAdd").onclick = () => {
+  const name = $("name").value.trim();
+  const breaker = $("breaker").value.trim();
+  const amps = Number($("amps").value);
+  const price = cleanMoney($("price").value);
+  const debt = cleanMoney($("debt").value);
+  if (!name || !(amps > 0) || !(price > 0)) return alert(T[lang].err);
+
+  records.push({ name, breaker, amps, oldDebt: debt, bill: (amps * price) + debt });
+  save();
+  $("name").value = "";
+  $("breaker").value = "";
+  $("amps").value = "";
+  $("debt").value = "0";
+  render();
+};
+
+$("btnUpdate").onclick = () => {
+  const price = cleanMoney($("price").value);
+  if (!(price > 0)) return alert(T[lang].err);
+  records.forEach(r => { r.bill = (r.amps * price) + r.oldDebt; });
+  save();
+  render();
+};
+
+applyLang();
+</script>
+</body>
+</html>
